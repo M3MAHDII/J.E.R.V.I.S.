@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050a12">
+<title>J.A.R.V.I.S. — Command Interface</title>
+<link rel="stylesheet" href="css/jarvis.css">
+</head>
+<body class="state-idle">
+
+<!-- ===================== BACKGROUND BOARD ===================== -->
+<div class="world" id="world" aria-hidden="true">
+  <div class="layer metal"></div>
+
+  <!-- Static detailed PCB trace layer (SVG) -->
+  <svg class="layer traces" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="2.2" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <linearGradient id="traceGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#00e5ff" stop-opacity=".55"/>
+        <stop offset="1" stop-color="#0077ff" stop-opacity=".25"/>
+      </linearGradient>
+    </defs>
+    <g fill="none" stroke="url(#traceGrad)" stroke-width="1.4" filter="url(#glow)">
+      <!-- main bus lines -->
+      <path d="M0 130 H330 V90 H620"/>
+      <path d="M0 160 H300 V210 H540 V260"/>
+      <path d="M1600 120 H1320 V80 H1040"/>
+      <path d="M1600 150 H1360 V230 H1120"/>
+      <path d="M0 760 H360 V820 H700"/>
+      <path d="M0 730 H330 V690 H600"/>
+      <path d="M1600 760 H1260 V810 H960"/>
+      <path d="M1600 730 H1300 V670 H1040"/>
+      <!-- central feeds -->
+      <path d="M640 0 V180 H700 V240"/>
+      <path d="M960 0 V180 H900 V240"/>
+      <path d="M640 900 V720 H700 V660"/>
+      <path d="M960 900 V720 H900 V660"/>
+      <!-- left cluster -->
+      <path d="M40 260 V420 H160 V470 H300"/>
+      <path d="M80 480 V600 H220 V640 H420"/>
+      <path d="M120 300 H240 V360 H360"/>
+      <!-- right cluster -->
+      <path d="M1560 260 V420 H1440 V470 H1300"/>
+      <path d="M1520 480 V600 H1380 V640 H1180"/>
+      <path d="M1480 300 H1360 V360 H1240"/>
+      <!-- diagonal branches -->
+      <path d="M420 120 L520 220 H600"/>
+      <path d="M1180 120 L1080 220 H1000"/>
+      <path d="M420 780 L520 680 H600"/>
+      <path d="M1180 780 L1080 680 H1000"/>
+      <path d="M330 330 H460 V400"/>
+      <path d="M1270 330 H1140 V400"/>
+      <!-- fine secondary traces -->
+      <path d="M200 60 H380 V30"/>
+      <path d="M1400 60 H1220 V30"/>
+      <path d="M200 840 H380 V870"/>
+      <path d="M1400 840 H1220 V870"/>
+      <path d="M20 520 H120 V560"/>
+      <path d="M1580 520 H1480 V560"/>
+    </g>
+    <g fill="#00e5ff" filter="url(#glow)">
+      <circle cx="620" cy="90" r="2.5"/><circle cx="540" cy="260" r="2.5"/>
+      <circle cx="1040" cy="80" r="2.5"/><circle cx="1120" cy="230" r="2.5"/>
+      <circle cx="700" cy="820" r="2.5"/><circle cx="600" cy="690" r="2.5"/>
+      <circle cx="960" cy="810" r="2.5"/><circle cx="1040" cy="670" r="2.5"/>
+      <circle cx="300" cy="470" r="2.5"/><circle cx="420" cy="640" r="2.5"/>
+      <circle cx="1300" cy="470" r="2.5"/><circle cx="1180" cy="640" r="2.5"/>
+    </g>
+    <!-- microchips -->
+    <g fill="#07131f" stroke="#0d3a52" stroke-width="1.2">
+      <rect x="250" y="300" width="64" height="44" rx="4"/>
+      <rect x="1286" y="300" width="64" height="44" rx="4"/>
+      <rect x="250" y="560" width="64" height="44" rx="4"/>
+      <rect x="1286" y="560" width="64" height="44" rx="4"/>
+      <rect x="760" y="36" width="80" height="34" rx="4"/>
+    </g>
+    <g stroke="#1a5a78" stroke-width="1">
+      <path d="M250 310 H240 M250 320 H240 M250 330 H240 M250 340 H240"/>
+      <path d="M314 310 H324 M314 320 H324 M314 330 H324 M314 340 H324"/>
+      <path d="M1286 310 H1276 M1286 320 H1276 M1286 330 H1276 M1286 340 H1276"/>
+      <path d="M1350 310 H1360 M1350 320 H1360 M1350 330 H1360 M1350 340 H1360"/>
+    </g>
+    <!-- amber accents -->
+    <g fill="#ffb347" opacity=".85">
+      <circle cx="160" cy="470" r="2" class="amber"/>
+      <circle cx="1440" cy="470" r="2" class="amber"/>
+      <circle cx="760" cy="70" r="2" class="amber"/>
+    </g>
+  </svg>
+
+  <canvas id="boardCanvas" class="layer"></canvas>
+  <canvas id="particleCanvas" class="layer"></canvas>
+  <div class="layer vignette"></div>
+</div>
+
+<!-- ===================== TOP-LEFT MODULE ===================== -->
+<section class="module mod-tl" aria-label="System monitor">
+  <div class="module-inner">
+    <header class="mod-head"><span class="dot"></span><span>SYSTEM MONITOR</span><span class="mod-sub" id="monStatus">NOMINAL</span></header>
+    <div class="mon-body">
+      <canvas id="waveCanvas" width="240" height="54"></canvas>
+      <div class="mon-bars">
+        <div class="bar"><i style="--v:72%"></i></div>
+        <div class="bar"><i style="--v:48%"></i></div>
+        <div class="bar"><i style="--v:86%"></i></div>
+        <div class="bar"><i style="--v:35%"></i></div>
+      </div>
+      <div class="mon-ring"><span id="cpuLabel">42%</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== TOP-CENTER STATUS ===================== -->
+<div class="mod-tc" aria-hidden="true">
+  <div class="ticks">
+    <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
+</div>
+
+<!-- ===================== TOP-RIGHT ENERGY CORE ===================== -->
+<section class="module mod-tr" aria-label="Energy core">
+  <div class="module-inner core-inner">
+    <canvas id="coreCanvas" width="200" height="200"></canvas>
+    <div class="core-label"><span>ENERGY CORE</span><b id="corePct">98.4%</b></div>
+  </div>
+</section>
+
+<!-- ===================== BOTTOM-LEFT GLOBE ===================== -->
+<section class="module mod-bl" aria-label="Global data">
+  <div class="module-inner globe-inner">
+    <header class="mod-head"><span class="dot"></span><span>GLOBAL NETWORK</span></header>
+    <div class="globe-body">
+      <canvas id="globeCanvas" width="150" height="150"></canvas>
+      <div class="globe-stats">
+        <div class="stat"><span>NODES</span><b id="statNodes">1,284</b></div>
+        <div class="stat"><span>LATENCY</span><b id="statLatency">12ms</b></div>
+        <div class="spark" id="spark"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== BOTTOM-RIGHT ENVIRONMENT ===================== -->
+<section class="module mod-br" aria-label="Environment">
+  <div class="module-inner env-inner">
+    <div class="env-weather">
+      <svg class="sun-cloud" viewBox="0 0 64 48" width="42" height="32" aria-hidden="true">
+        <circle cx="22" cy="20" r="9" fill="none" stroke="#ffb347" stroke-width="2.4"/>
+        <g stroke="#ffb347" stroke-width="2" stroke-linecap="round">
+          <path d="M22 4 V8"/><path d="M22 32 V36"/><path d="M6 20 H10"/><path d="M34 20 H38"/>
+          <path d="M11 9 L14 12"/><path d="M30 28 L33 31"/>
+        </g>
+        <path d="M28 34 A10 10 0 0 1 36 18 A12 12 0 0 1 58 26 A8 8 0 0 1 54 42 H30 A8 8 0 0 1 28 34 Z" fill="rgba(4,20,32,.65)" stroke="#bfe9ff" stroke-width="2"/>
+      </svg>
+      <div class="env-temp"><b id="weatherTemp">--°C</b><span id="weatherCity">Tehran</span></div>
+    </div>
+    <div class="env-time"><b id="clockTime">--:--</b><span id="clockDate">----</span></div>
+  </div>
+</section>
+
+<!-- ===================== CENTRAL PANEL ===================== -->
+<main class="central" aria-label="J.A.R.V.I.S. interface">
+  <div class="nameplate"><span class="np-glow"></span><span class="np-text">J.A.R.V.I.S.</span></div>
+
+  <div class="panel" id="panel">
+    <div class="panel-glass">
+      <span class="corner tl"></span><span class="corner tr"></span>
+      <span class="corner bl"></span><span class="corner br"></span>
+      <div class="scanline"></div>
+
+      <!-- Emblem -->
+      <div class="emblem-wrap">
+        <canvas id="emblemCanvas" width="300" height="300"></canvas>
+        <div class="emblem-halo"></div>
+      </div>
+
+      <!-- Chat header -->
+      <div class="chat-head">
+        <div class="chat-title">
+          <span class="conn-dot" id="connDot" title="Connection"></span>
+          <span id="convTitle">New conversation</span>
+        </div>
+        <div class="chat-actions">
+          <button class="ghost-btn" id="btnNew" title="New conversation (Ctrl+N)">＋ New</button>
+          <button class="ghost-btn" id="btnHistory" title="History (Ctrl+H)">History</button>
+          <select id="modelSelect" title="Model" aria-label="Model"></select>
+          <button class="ghost-btn icon" id="btnVoice" title="Toggle spoken replies" aria-pressed="true">🔊</button>
+          <button class="ghost-btn icon" id="btnSettings" title="Settings (API / provider)">⚙</button>
+        </div>
+      </div>
+
+      <!-- Messages -->
+      <div class="messages" id="messages" role="log" aria-live="polite"></div>
+
+      <!-- Processing indicator -->
+      <div class="processing" id="processing" hidden>
+        <span></span><span></span><span></span><span>PROCESSING</span>
+      </div>
+
+      <!-- Composer -->
+      <form class="composer" id="composer" autocomplete="off">
+        <button type="button" class="icon-btn mic" id="btnMic" title="Microphone" aria-label="Toggle microphone">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zm-7 9a1 1 0 1 1 2 0 5 5 0 0 0 10 0 1 1 0 1 1 2 0 7 7 0 0 1-6 6.93V21h2a1 1 0 1 1 0 2H9a1 1 0 1 1 0-2h2v-2.07A7 7 0 0 1 5 12z" fill="currentColor"/></svg>
+        </button>
+        <div class="input-wrap">
+          <textarea id="input" rows="1" placeholder="Ask J.A.R.V.I.S. anything…" aria-label="Message"></textarea>
+          <div class="listening-indicator" id="listenIndicator" hidden>
+            <span class="eq"><i></i><i></i><i></i><i></i></span> Listening…
+          </div>
+        </div>
+        <button type="submit" class="icon-btn send" id="btnSend" title="Send (Enter)" aria-label="Send">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12 2-12 2z" fill="currentColor"/></svg>
+        </button>
+      </form>
+    </div>
+  </div>
+</main>
+
+<!-- ===================== HISTORY DRAWER ===================== -->
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="historyDrawer" aria-label="Conversation history" aria-hidden="true">
+  <header class="drawer-head">
+    <span>CONVERSATIONS</span>
+    <button class="ghost-btn icon" id="btnCloseDrawer" aria-label="Close">✕</button>
+  </header>
+  <div class="drawer-search">
+    <input id="searchInput" type="search" placeholder="Search conversations…" aria-label="Search conversations">
+  </div>
+  <div class="drawer-list" id="convList"></div>
+  <footer class="drawer-foot">
+    <button class="ghost-btn" id="btnArchivedToggle">Show archived</button>
+  </footer>
+</aside>
+
+<!-- ===================== SETTINGS MODAL ===================== -->
+<div class="modal-backdrop" id="settingsBackdrop"></div>
+<div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-label="Settings" aria-hidden="true">
+  <header class="modal-head">
+    <span>SYSTEM CONFIGURATION</span>
+    <button class="ghost-btn icon" id="btnCloseSettings" aria-label="Close">✕</button>
+  </header>
+  <div class="modal-body">
+    <div class="field">
+      <label>AI Provider</label>
+      <div class="segmented" id="providerSeg">
+        <button type="button" data-provider="ollama">Ollama (local)</button>
+        <button type="button" data-provider="groq">Groq (cloud)</button>
+      </div>
+    </div>
+
+    <div class="field" id="groqFields">
+      <label for="groqKey">Groq API Key</label>
+      <input id="groqKey" type="password" placeholder="gsk_..." autocomplete="off" spellcheck="false">
+      <small>Get a free key at <b>console.groq.com/keys</b> — stored only in this browser.</small>
+      <button type="button" class="ghost-btn" id="btnGroqFetch">Load models</button>
+      <label for="groqModel">Groq Model</label>
+      <select id="groqModel"></select>
+      <small id="groqStatus"></small>
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="ghost-btn" id="btnSettingsSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
